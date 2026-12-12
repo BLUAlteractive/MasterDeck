@@ -1,3 +1,4 @@
+import { TrailHub } from './TrailHub';
 import { AccessibleQuests } from './AccessibleQuests';
 import type { CollectionClient } from '../collection/client';
 import { useEffect, useRef, useState } from 'react';
@@ -9,13 +10,18 @@ import { reviewActivity } from './bridge';
 export function Activity({
   client,
   makeId,
+  onPrivacy,
+  onPress,
 }: {
   client: CollectionClient | null;
   makeId: () => string;
+  onPrivacy?: () => void;
+  onPress?: () => void;
 }) {
   const [status, setStatus] = useState('NOT_REQUESTED'),
     [notice, setNotice] = useState(''),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [hubRevision, setHubRevision] = useState(0);
   const active = useRef(true),
     working = useRef(false);
   useEffect(() => {
@@ -75,6 +81,12 @@ export function Activity({
         flexGrow: 1,
       }}
     >
+      <TrailHub
+        key={hubRevision}
+        client={client}
+        {...(onPrivacy ? { onPrivacy } : {})}
+        {...(onPress ? { onPress } : {})}
+      />
       <Text
         style={{ color: shellTheme.text, fontSize: 24 }}
         accessibilityRole="header"
@@ -109,7 +121,11 @@ export function Activity({
       <Text style={{ color: shellTheme.text }} accessibilityLiveRegion="polite">
         {notice}
       </Text>
-      <AccessibleQuests client={client} makeId={makeId} />
+      <AccessibleQuests
+        client={client}
+        makeId={makeId}
+        onChanged={() => setHubRevision((n) => n + 1)}
+      />
     </ScrollView>
   );
 }

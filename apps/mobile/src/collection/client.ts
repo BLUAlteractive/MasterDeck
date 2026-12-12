@@ -1,4 +1,5 @@
 import {
+  activitySummarySchema,
   screenCatalogSchema,
   screenInventorySchema,
   screenPurchaseSchema,
@@ -158,6 +159,11 @@ export function createCollectionClient(
 
   return {
     apiOrigin: base.origin,
+    async activitySummary(signal?: AbortSignal) {
+      return activitySummarySchema.parse(
+        await request('/v1/activity/summary', 'GET', undefined, signal),
+      );
+    },
     async screenCatalog(signal?: AbortSignal) {
       return screenCatalogSchema.parse(
         await request('/v1/press/screens/catalog', 'GET', undefined, signal),

@@ -43,7 +43,12 @@ export function QuestBoard({
               events after enrollment. {q.trailCredits} earned-only Trail
               Credits, within the shared daily cap. Press equivalence plan{' '}
               {q.equivalencePlanId}, recipe {q.pressRecipeId}; screen and supply
-              requirements still apply.
+              requirements still apply. Install the matching Press job before
+              enrolling for imprint progress.
+              {q.pressUnits
+                ? ` Reviewed completion supplies up to ${q.pressUnits} nonwalking imprint units for that active recipe.`
+                : ''}
+              {q.trailInk ? ` Earned Trail Ink: ${q.trailInk}.` : ''}
             </Text>
             {q.enrollment ? (
               <>
@@ -60,9 +65,16 @@ export function QuestBoard({
                 {q.enrollment.receipt ? (
                   <Text style={{ color: shellTheme.text }}>
                     Claim recorded once. Trail Credits{' '}
-                    {q.enrollment.receipt.trailCredits}. Nonwalking Press proof
-                    is awaiting Printing Press integration; no card has been
-                    upgraded.
+                    {q.enrollment.receipt.trailCredits}.
+                    {q.enrollment.receipt.trailInk
+                      ? ` Earned Trail Ink: ${q.enrollment.receipt.trailInk}.`
+                      : ''}
+                    {q.enrollment.receipt.pressProof.status === 'ALLOCATED'
+                      ? ` ${q.enrollment.receipt.pressProof.units} nonwalking imprint units allocated to Press job ${q.enrollment.receipt.pressProof.jobId}. Claim the ready print separately to upgrade the original card.`
+                      : q.enrollment.receipt.pressProof.status ===
+                          'NOT_ALLOCATED'
+                        ? ' No imprint units allocated: no eligible matching active job/enrollment window was available. No walking sample was created.'
+                        : ' This historical proof awaits reviewed Press integration; no card was upgraded.'}
                   </Text>
                 ) : q.enrollment.status === 'ACTIVE' ? (
                   <>
@@ -99,9 +111,11 @@ export function QuestBoard({
 export function AccessibleQuests({
   client,
   makeId,
+  onChanged,
 }: {
   client: CollectionClient | null;
   makeId: () => string;
+  onChanged?: () => void;
 }) {
   const [view, setView] = useState<AccessibleView>({
       available: false,
@@ -161,6 +175,7 @@ export function AccessibleQuests({
           life.current?.signal,
         );
       pending.current = null;
+      if (kind === 'claim' && !life.current?.signal.aborted) onChanged?.();
       const result = await client.accessibleQuests(life.current?.signal);
       if (!life.current?.signal.aborted) setView(result);
     } catch (e) {

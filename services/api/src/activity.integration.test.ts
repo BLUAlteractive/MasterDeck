@@ -1,3 +1,4 @@
+import { earnedFixture } from '../test/earned-fixture';
 import { beforeAll, afterAll, it, expect } from 'vitest';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { identityFixture } from '../test/auth-fixture';
@@ -222,3 +223,52 @@ it('enforces consent/subject binding, rejects raw counts, purges precision and f
     }),
   ).rejects.toMatchObject({ code: 'ACTIVITY_VERIFIER_NOT_CONFIGURED' });
 });
+
+it('reports owner-only source coverage and the actual combined activity/accessibility daily allowance without exposing raw proof', async () => {
+  const p = await f.actor(false);
+  await earnedFixture(f, p, 120);
+  const before = await service.summary(p.principal);
+  expect(before).toMatchObject({
+    consented: false,
+    dailyAllowance: { cap: 150, earned: '120', remaining: '30' },
+    sources: [],
+  });
+  await privacy.consent(p.principal, {
+    commandId: randomUUID(),
+    purpose: 'ACTIVITY_UPLOAD',
+    enabled: true,
+    policyVersion: privacyConfig.policyVersion,
+  });
+  const samples = records(50);
+  expect(
+    await service.ingest(p.principal, input(p.userId, samples)),
+  ).toMatchObject({ acceptedSteps: 5000, trailCreditsGranted: '30' });
+  const after = await service.summary(p.principal);
+  expect(after.dailyAllowance).toEqual({
+    cap: 150,
+    earned: '150',
+    remaining: '0',
+  });
+  expect(after.sources).toEqual(
+    after.day === samples[0]!.start.slice(0, 10)
+      ? [{ source: 'HEALTHKIT', acceptedRecords: 50, excludedRecords: 0 }]
+      : [],
+  );
+  const outsider = await f.actor(false);
+  expect(await service.summary(outsider.principal)).toMatchObject({
+    acceptedSteps: 0,
+    dailyAllowance: { earned: '0', remaining: '150' },
+    sources: [],
+  });
+  expect(
+    await new ActivityService(f.db, null, 150).summary(p.principal),
+  ).toMatchObject({
+    available: false,
+    dailyAllowance: { cap: 150, earned: '150', remaining: '0' },
+  });
+  expect(JSON.stringify(after)).not.toContain(samples[0]!.recordId);
+  expect(JSON.stringify(after)).not.toContain(p.userId);
+  expect(
+    (await new ActivityService(f.db).summary(p.principal)).dailyAllowance,
+  ).toEqual({ cap: null, earned: '150', remaining: '0' });
+}, 30000);

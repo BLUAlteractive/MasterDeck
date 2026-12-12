@@ -175,7 +175,12 @@ function CollectionWorkspace({
       ) : null}
       {view === 'wallets' ? <Wallets client={client} /> : null}
       {view === 'activity' ? (
-        <Activity client={client} makeId={randomUUID} />
+        <Activity
+          client={client}
+          makeId={randomUUID}
+          onPrivacy={() => setView('privacy')}
+          onPress={() => setView('press')}
+        />
       ) : null}
       {view === 'tournaments' ? (
         <Tournaments client={client} makeId={randomUUID} />

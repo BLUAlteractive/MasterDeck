@@ -1,3 +1,4 @@
+import { sharedTrailCreditCap } from './cap';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
@@ -62,16 +63,25 @@ export type ActivityConfig = {
   allocatePress?: PressActivityPort;
 };
 export class ActivityService {
+  readonly dailyCap: number | null;
   constructor(
     readonly db: PrismaClient,
     readonly config: ActivityConfig | null = null,
+    accessibleCap: number | null = null,
   ) {
     if (config) activityPolicySchema.parse(config.policy);
+    this.dailyCap = sharedTrailCreditCap(
+      config?.policy.dailyCreditCap ?? null,
+      accessibleCap,
+    );
   }
   async summary(p: Principal) {
     return this.db.$transaction(async (tx) => {
       await lockPrincipal(tx, p);
-      const day = new Date().toISOString().slice(0, 10),
+      const [clock] = await tx.$queryRaw<
+        { now: Date }[]
+      >`SELECT transaction_timestamp() AS now`;
+      const day = clock!.now.toISOString().slice(0, 10),
         row = await tx.activityDay.findUnique({
           where: { userId_day: { userId: p.userId, day } },
         }),
@@ -81,7 +91,44 @@ export class ActivityService {
         policy = row
           ? activityPolicySchema.parse(row.policy)
           : (this.config?.policy ?? null);
+      const [shared] = await tx.$queryRaw<
+        { amount: bigint }[]
+      >`SELECT COALESCE(sum(e.amount),0)::bigint AS amount FROM "RestrictedEntry" e JOIN "RestrictedAccount" a ON a.id=e."accountId" JOIN "RestrictedTransfer" t ON t.id=e."transferId" WHERE a."userId"=${p.userId}::uuid AND t.currency='TRAIL_CREDITS' AND t.purpose IN('EARN_ACTIVITY','EARN_ACCESSIBLE_QUEST') AND e.amount>0 AND t."createdAt">=(date_trunc('day',transaction_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AND t."createdAt"<(date_trunc('day',transaction_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')+interval '1 day'`;
+      const cap = this.dailyCap,
+        earned = shared!.amount,
+        coverage = await tx.activitySource.groupBy({
+          by: ['source', 'reason'],
+          where: { userId: p.userId, day },
+          _count: { _all: true },
+        });
+      const sources = (['HEALTHKIT', 'HEALTH_CONNECT'] as const).flatMap(
+        (source) => {
+          const rows = coverage.filter((r) => r.source === source);
+          return rows.length
+            ? [
+                {
+                  source,
+                  acceptedRecords: rows
+                    .filter((r) => r.reason === null)
+                    .reduce((n, r) => n + r._count._all, 0),
+                  excludedRecords: rows
+                    .filter((r) => r.reason !== null)
+                    .reduce((n, r) => n + r._count._all, 0),
+                },
+              ]
+            : [];
+        },
+      );
       return activitySummarySchema.parse({
+        dailyAllowance: {
+          cap,
+          earned: earned.toString(),
+          remaining:
+            cap === null
+              ? '0'
+              : (earned >= BigInt(cap) ? 0n : BigInt(cap) - earned).toString(),
+        },
+        sources,
         available: !!this.config,
         consented: choice?.activityUpload ?? false,
         day,
