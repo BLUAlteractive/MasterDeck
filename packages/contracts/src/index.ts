@@ -385,3 +385,4 @@ export * from './privacy';
 export * from './ingestion';
 export * from './packs';
 export * from './press';
+export * from './location';

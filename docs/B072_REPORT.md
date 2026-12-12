@@ -1,0 +1,11 @@
+# B072 — Foreground location permission adapter
+
+Adds opt-in Explore access with fresh server consent, explicit native foreground permission, a one-fix removable subscription, freshness/accuracy/mock diagnostics and cancellation/revocation/background safeguards. Coordinates are ephemeral, never persisted/logged/uploaded, and never treated as trusted reward proof. Games and ordinary Press/nonwalking progress remain independent of GPS.
+
+Changed files: pinned mobile location dependency/lockfile; Expo permission plugin config; local-fix contract/export; bridge/native adapter/permission UI and tests; collection navigation; location guide, decisions/status/report. The dependency audit also required documented exact scoped patches in workspace overrides and the admin Next patch release; see B072_DEPENDENCY_REVIEW. No schema migration or location reward activation is introduced.
+
+Initial location quality run passed 354 tests in 80 files and all 11 builds. Native config introspection verified WhenInUse plus Android coarse/fine permissions with no always/background/service/motion additions. The first dependency audit failed high/critical; scoped remediation and final validation are recorded below. Xcode 26.3 remains below this repository's 26.4+ requirement; adb/Android SDK and physical permission evidence are absent. These are open native/device acceptance gates, not supplied by web tests. Next smallest ticket: B073 public safe POI/drop registry.
+
+Final `pnpm ci:quality` passed format/lint/strict types, 354 tests in 80 files and all 11 builds against the patched tree (`/tmp/deckforge-b072-quality-final.log`). `pnpm install --frozen-lockfile` succeeded; `pnpm ci:audit` passed with zero high/critical/low and three documented moderate css-what advisories. `pnpm security:check` and staged whitespace checks passed.
+
+Owned `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='do the next 15' pnpm ci:recovery` passed 194 database tests in 39 files twice, one optional load skip per pass, Prisma validation/deploy/seed, 107-table/57-asset clean restore/game replay with zero balance/origin mismatches, full reverse migrations and reset/reseed in 179 seconds (`/tmp/deckforge-b072-recovery.log`). No existing database or production data changed.
