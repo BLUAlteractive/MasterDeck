@@ -1,3 +1,5 @@
+import { PressProgressService } from './press/progress';
+import { PressClaimController, PressClaimService } from './press/claim';
 import { PressJobController, PressJobService } from './press/jobs';
 import type { PressPolicy } from '@deckforge/contracts';
 import { OwnedScreenController, OwnedScreenService } from './press/screens';
@@ -144,8 +146,20 @@ export async function createApp(
     ? new PrivacyService(auth, features.privacy ?? null)
     : null;
   let stopPrivacy = async () => {};
+  const pressProgress = auth
+    ? new PressProgressService(auth.database, features.pressPolicy ?? null)
+    : null;
   const activity = auth
-    ? new ActivityService(auth.database, features.activity ?? null)
+    ? new ActivityService(
+        auth.database,
+        features.activity
+          ? {
+              ...features.activity,
+              allocatePress: (tx, userId, records, batchId) =>
+                pressProgress!.activity(tx, userId, records, batchId),
+            }
+          : null,
+      )
     : null;
   let stopActivity = async () => {};
   const latency = new RequestLatency();
@@ -198,6 +212,7 @@ export async function createApp(
         ScreenCatalogController,
         OwnedScreenController,
         PressJobController,
+        PressClaimController,
         PackCatalogController,
         PackOpeningController,
         FixedPackController,
@@ -250,6 +265,13 @@ export async function createApp(
           provide: 'PRESS_JOBS',
           useValue: catalogDatabase
             ? new PressJobService(catalogDatabase, features.pressPolicy ?? null)
+            : null,
+        },
+        { provide: 'PRESS_PROGRESS', useValue: pressProgress },
+        {
+          provide: 'PRESS_CLAIMS',
+          useValue: catalogDatabase
+            ? new PressClaimService(catalogDatabase)
             : null,
         },
         { provide: 'PACK_OPENINGS', useValue: packOpenings },

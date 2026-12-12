@@ -1,3 +1,5 @@
+import type { PressProgressService } from './press/progress';
+import { changeTrailInk } from './packs/supplies';
 import {
   Body,
   Controller,
@@ -64,6 +66,7 @@ export class AccessibleQuestService {
   constructor(
     readonly db: PrismaClient,
     readonly policy: AccessiblePolicy | null = null,
+    readonly press: PressProgressService | null = null,
   ) {}
   async start(p: Principal, body: unknown) {
     const input = accessibleStartSchema.safeParse(body);
@@ -230,17 +233,43 @@ export class AccessibleQuestService {
             proofReference: id,
             policyVersion: policy.version,
           });
+          const allocated =
+            config.pressUnits && this.press
+              ? await this.press.quest(
+                  tx,
+                  p.userId,
+                  id,
+                  e.startedAt,
+                  config.pressRecipeId,
+                  config.pressUnits,
+                )
+              : null;
+          if (config.trailInk)
+            await changeTrailInk(tx, {
+              userId: p.userId,
+              delta: config.trailInk,
+              reason: 'ACCESSIBLE_QUEST',
+              sourceKey: 'accessible:' + id + ':ink',
+            });
           receipt = accessibleReceiptSchema.parse({
             id,
             enrollmentId: e.id,
             trailCredits: String(config.trailCredits),
             transferId: transfer.transferId,
             completedAt: clock!.ledgerTime.toISOString(),
+            ...(config.trailInk ? { trailInk: config.trailInk } : {}),
             pressProof: {
               kind: 'ACCESSIBLE_QUEST',
               equivalencePlanId: config.equivalencePlanId,
               recipeId: config.pressRecipeId,
-              status: 'AWAITING_PRESS_INTEGRATION',
+              status: allocated
+                ? 'ALLOCATED'
+                : config.pressUnits
+                  ? 'NOT_ALLOCATED'
+                  : 'AWAITING_PRESS_INTEGRATION',
+              ...(allocated
+                ? { jobId: allocated.jobId, units: allocated.units }
+                : {}),
             },
           });
           await tx.accessibleQuestCompletion.create({
@@ -314,6 +343,8 @@ export class AccessibleQuestService {
           trailCredits: String(displayed.trailCredits),
           equivalencePlanId: displayed.equivalencePlanId,
           pressRecipeId: displayed.pressRecipeId,
+          ...(displayed.pressUnits ? { pressUnits: displayed.pressUnits } : {}),
+          ...(displayed.trailInk ? { trailInk: displayed.trailInk } : {}),
           enrollment: e
             ? {
                 id: e.id,
@@ -340,12 +371,17 @@ export class AccessibleQuestController {
   constructor(
     @Inject('AUTH_SERVICE') readonly auth: AuthService | null,
     @Inject('ACCESSIBLE_POLICY') readonly policy: AccessiblePolicy | null,
+    @Inject('PRESS_PROGRESS') readonly press: PressProgressService | null,
   ) {}
   private async context(req: Request) {
     if (!this.auth) throw new ApiFailure('AUTH_NOT_CONFIGURED', 503);
     return {
       p: await this.auth.authenticate(req.headers.authorization),
-      service: new AccessibleQuestService(this.auth.database, this.policy),
+      service: new AccessibleQuestService(
+        this.auth.database,
+        this.policy,
+        this.press,
+      ),
     };
   }
   @Get() async view(@Req() req: Request) {

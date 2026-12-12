@@ -54,6 +54,7 @@ export type PressActivityPort = (
   tx: Prisma.TransactionClient,
   userId: string,
   records: readonly { id: string; steps: number; start: Date; end: Date }[],
+  batchId: string,
 ) => Promise<{ jobId: string; units: number } | null>;
 export type ActivityConfig = {
   policy: ActivityPolicy;
@@ -288,14 +289,23 @@ export class ActivityService {
         }
         let credits = 0;
         if (!reviewRequired) {
+          const [shared] = await tx.$queryRaw<
+            { amount: bigint }[]
+          >`SELECT COALESCE(sum(e.amount),0)::bigint AS amount FROM "RestrictedEntry" e JOIN "RestrictedAccount" a ON a.id=e."accountId" JOIN "RestrictedTransfer" t ON t.id=e."transferId" WHERE a."userId"=${p.userId}::uuid AND t.currency='TRAIL_CREDITS' AND t.purpose IN('EARN_ACTIVITY','EARN_ACCESSIBLE_QUEST') AND e.amount>0 AND t."createdAt">=(date_trunc('day',transaction_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AND t."createdAt"<(date_trunc('day',transaction_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')+interval '1 day'`;
+          let grantRemaining = Math.max(
+            0,
+            this.config!.policy.dailyCreditCap - Number(shared!.amount),
+          );
           for (const day of [...days].sort()) {
             const row = await tx.activityDay.findUniqueOrThrow({
                 where: { userId_day: { userId: p.userId, day } },
               }),
               policy = activityPolicySchema.parse(row.policy),
-              units =
+              units = Math.min(
+                grantRemaining,
                 activityCreditTarget(row.acceptedSteps, policy) -
-                row.grantedCredits;
+                  row.grantedCredits,
+              );
             if (units > 0) {
               const transfer = await moveRestrictedCurrency(tx, {
                 userId: p.userId,
@@ -323,6 +333,7 @@ export class ActivityService {
                 data: { grantedCredits: { increment: units } },
               });
               credits += units;
+              grantRemaining -= units;
             }
           }
           if (accepted.length && this.config!.allocatePress) {
@@ -330,6 +341,7 @@ export class ActivityService {
               tx,
               p.userId,
               accepted,
+              id,
             );
             if (allocated) {
               if (
@@ -378,7 +390,7 @@ export class ActivityService {
         });
         return receipt;
       },
-      { timeout: 30000 },
+      { timeout: 30000, maxWait: 15000 },
     );
     console.info(
       JSON.stringify({

@@ -104,6 +104,12 @@ export async function writeCardTransition(
     throw new InventoryConflict('CARD_NOT_FOUND');
   if (card.stateVersion !== input.expectedVersion)
     throw new InventoryConflict('STALE_CARD');
+  if (
+    input.command.action === 'PRESS_EVOLVE' &&
+    (input.command.sourceLevel !== card.level ||
+      input.command.branch !== card.branch)
+  )
+    throw new InventoryConflict('INVALID_CARD_TRANSITION');
   let next;
   try {
     next = transitionCardState(
@@ -120,7 +126,12 @@ export async function writeCardTransition(
   }
   const updated = await tx.cardInstance.update({
     where: { id: card.id },
-    data: next,
+    data: {
+      ...next,
+      ...(input.command.action === 'PRESS_EVOLVE'
+        ? { level: input.command.targetLevel }
+        : {}),
+    },
   });
   const event = await tx.ownershipEvent.create({
     data: {
@@ -131,7 +142,12 @@ export async function writeCardTransition(
       sourceKey: input.sourceKey,
       reason: input.reason,
       stateVersion: updated.stateVersion,
-      snapshot: cardSnapshot(updated),
+      snapshot: {
+        ...cardSnapshot(updated),
+        ...(input.command.action === 'PRESS_EVOLVE'
+          ? { pressBefore: cardSnapshot(card) }
+          : {}),
+      },
     },
   });
   return { card: updated, event };

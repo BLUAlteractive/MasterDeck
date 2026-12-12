@@ -1,3 +1,4 @@
+import { validScreenTransition } from './screen-recipe';
 import { z } from 'zod';
 export const cardStatusSchema = z.enum([
   'OWNED',
@@ -34,6 +35,14 @@ export const cardTransitionSchema = z.discriminatedUnion('action', [
     })
     .strict(),
   z.object({ action: z.literal('UNLOCK'), lockToken: z.uuid() }).strict(),
+  z
+    .object({
+      action: z.literal('PRESS_EVOLVE'),
+      branch: z.enum(['BLUE', 'RED']),
+      sourceLevel: z.number().int().min(1).max(4),
+      targetLevel: z.number().int().min(3).max(6),
+    })
+    .strict(),
   z.object({ action: z.literal('FUSION_CONSUME') }).strict(),
   z.object({ action: z.literal('REVOKE') }).strict(),
 ]);
@@ -59,6 +68,23 @@ export function transitionCardState(
       break;
     case 'UNLOCK':
       if (current.status !== 'LOCKED' || current.lockToken !== action.lockToken)
+        throw new Error('INVALID_CARD_TRANSITION');
+      status = 'OWNED';
+      break;
+    case 'PRESS_EVOLVE':
+      if (
+        current.status !== 'OWNED' ||
+        !validScreenTransition(
+          action.branch,
+          action.sourceLevel,
+          action.targetLevel,
+          action.sourceLevel === 1
+            ? 'BASIC'
+            : action.sourceLevel === 2
+              ? 'FINE'
+              : 'MASTER',
+        )
+      )
         throw new Error('INVALID_CARD_TRANSITION');
       status = 'OWNED';
       break;

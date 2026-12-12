@@ -16,6 +16,8 @@ export const accessiblePolicySchema = z
             equivalencePlanId: z.string().min(1).max(100),
             trailCredits: z.number().int().min(1).max(1000000),
             pressRecipeId: z.string().min(1).max(100),
+            pressUnits: z.number().int().min(1).max(1000000).optional(),
+            trailInk: z.number().int().min(1).max(1000).optional(),
           })
           .strict(),
       )
@@ -41,14 +43,26 @@ export const accessibleReceiptSchema = z
     trailCredits: z.string().regex(/^[1-9]\d*$/),
     transferId: z.uuid(),
     completedAt: z.iso.datetime(),
+    trailInk: z.number().int().positive().optional(),
     pressProof: z
       .object({
         kind: z.literal('ACCESSIBLE_QUEST'),
         equivalencePlanId: z.string(),
         recipeId: z.string(),
-        status: z.literal('AWAITING_PRESS_INTEGRATION'),
+        status: z.enum([
+          'AWAITING_PRESS_INTEGRATION',
+          'NOT_ALLOCATED',
+          'ALLOCATED',
+        ]),
+        jobId: z.uuid().optional(),
+        units: z.number().int().positive().optional(),
       })
-      .strict(),
+      .strict()
+      .refine((p) =>
+        p.status === 'ALLOCATED'
+          ? p.jobId !== undefined && p.units !== undefined
+          : p.jobId === undefined && p.units === undefined,
+      ),
   })
   .strict();
 export type AccessibleReceipt = z.infer<typeof accessibleReceiptSchema>;
@@ -64,6 +78,8 @@ export const accessibleViewSchema = z
             trailCredits: z.string(),
             equivalencePlanId: z.string(),
             pressRecipeId: z.string(),
+            pressUnits: z.number().int().positive().optional(),
+            trailInk: z.number().int().positive().optional(),
             enrollment: z
               .object({
                 id: z.uuid(),
