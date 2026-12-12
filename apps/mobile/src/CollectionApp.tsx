@@ -1,3 +1,4 @@
+import { Press } from './press/Press';
 import { Packs } from './packs/Packs';
 import { Wallets } from './wallets/Wallets';
 import { PrivacyPanel } from './privacy/PrivacyPanel';
@@ -53,6 +54,7 @@ function CollectionWorkspace({
   onDeletionAccepted: ((requestId: string) => Promise<void>) | undefined;
 }) {
   const [view, setView] = useState<
+    | 'press'
     | 'packs'
     | 'wallets'
     | 'privacy'
@@ -75,6 +77,11 @@ function CollectionWorkspace({
         contentContainerStyle={{ flexDirection: 'row', gap: 8, padding: 12 }}
         accessibilityLabel="Main navigation"
       >
+        <Action
+          label="Printing Press"
+          selected={view === 'press'}
+          onPress={() => setView('press')}
+        />
         <Action
           label="Pack shelf"
           selected={view === 'packs'}
@@ -149,6 +156,13 @@ function CollectionWorkspace({
       >
         <Fusion client={client} makeId={randomUUID} />
       </View>
+      {view === 'press' ? (
+        <Press
+          client={client}
+          makeId={randomUUID}
+          onChanged={() => setCollectionRevision((n) => n + 1)}
+        />
+      ) : null}
       {view === 'packs' ? (
         <Packs
           client={client}
