@@ -32,6 +32,29 @@ import {
 import { hash, json } from '../rooms/shared';
 import { readCatalogManifest } from '../catalog';
 import { approvedCosmeticProduct } from '../storefront';
+export async function validateEarnedPool(
+  tx: Prisma.TransactionClient,
+  pool: Extract<PackDefinition, { kind: 'DISCOVERY' }>['pool'],
+) {
+  const series = new Set<string>();
+  for (const entry of pool)
+    if (entry.reward.kind === 'CARD') {
+      const template = await tx.cardTemplate.findUnique({
+        where: { id: entry.reward.templateId },
+        include: { series: true },
+      });
+      if (
+        !template ||
+        template.series.status !== 'PUBLISHED' ||
+        template.version !== template.series.manifestVersion
+      )
+        throw new ApiFailure('PACK_ART_NOT_PUBLISHED', 409);
+      if (!series.has(template.seriesId)) {
+        await readCatalogManifest(tx, template.series);
+        series.add(template.seriesId);
+      }
+    }
+}
 /** Revalidate rights/contents at publication and before each new opening; never mint here. */
 export async function validatePackContents(
   tx: Prisma.TransactionClient,
@@ -39,24 +62,7 @@ export async function validatePackContents(
   storefront: StorefrontPolicy | null,
 ) {
   if (definition.kind === 'DISCOVERY') {
-    const series = new Set<string>();
-    for (const entry of definition.pool)
-      if (entry.reward.kind === 'CARD') {
-        const template = await tx.cardTemplate.findUnique({
-          where: { id: entry.reward.templateId },
-          include: { series: true },
-        });
-        if (
-          !template ||
-          template.series.status !== 'PUBLISHED' ||
-          template.version !== template.series.manifestVersion
-        )
-          throw new ApiFailure('PACK_ART_NOT_PUBLISHED', 409);
-        if (!series.has(template.seriesId)) {
-          await readCatalogManifest(tx, template.series);
-          series.add(template.seriesId);
-        }
-      }
+    await validateEarnedPool(tx, definition.pool);
     return null;
   }
   if (!storefront) throw new ApiFailure('COSMETIC_POLICY_NOT_CONFIGURED', 503);

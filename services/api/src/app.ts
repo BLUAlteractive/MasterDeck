@@ -1,3 +1,5 @@
+import { DropCatalogService, DropCatalogController } from './explore/catalog';
+import type { DropPolicy } from '@deckforge/contracts';
 import { PressProgressService } from './press/progress';
 import { PressClaimController, PressClaimService } from './press/claim';
 import { PressJobController, PressJobService } from './press/jobs';
@@ -128,6 +130,7 @@ export async function createApp(
     packPolicy?: PackPolicy;
     pressPolicy?: PressPolicy;
     screenPolicy?: ScreenPolicy;
+    dropPolicy?: DropPolicy;
     packOpening?: PackOpeningConfig;
   } = {},
 ) {
@@ -217,6 +220,7 @@ export async function createApp(
         PackCatalogController,
         PackOpeningController,
         FixedPackController,
+        DropCatalogController,
         IdentityController,
         CatalogController,
         StarterController,
@@ -242,6 +246,15 @@ export async function createApp(
         { provide: 'PRIVACY_SERVICE', useValue: privacy },
         { provide: 'ACTIVITY_SERVICE', useValue: activity },
         { provide: 'PACK_CATALOG', useValue: packCatalog },
+        {
+          provide: 'DROP_CATALOG',
+          useValue: catalogDatabase
+            ? new DropCatalogService(
+                catalogDatabase,
+                features.dropPolicy ?? null,
+              )
+            : null,
+        },
         {
           provide: 'SCREEN_CATALOG',
           useValue: catalogDatabase
