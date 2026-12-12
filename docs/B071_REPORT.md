@@ -1,0 +1,11 @@
+# B071 — Trail Credit earning hub
+
+Adds an Activity hub with source-day accepted activity, shared grant-day credit allowance, minimized canonical-source coverage, consent navigation, current Press summary and nonwalking instructions. The summary projects existing journals under a fresh owner lock. Local native diagnostic reads remain explicitly unrewarded; server/provider availability and correction holds are disclosed. Quest descriptions and receipts now show actual reviewed imprint/ink outcomes and the separate original-card claim.
+
+Changed files: activity summary contract/service and database test; typed mobile client; Trail hub/component tests; Activity/collection navigation and quest UI/tests; decisions, hub guide, status and this report. No migration, raw proof upload or live activity policy/provider was introduced.
+
+Final application-source `pnpm ci:quality` passed formatting, lint, strict types, 347 tests in 78 files and all 11 builds (`/tmp/deckforge-b071-quality-verified.log`). The initial strict optional-callback type failure was corrected before the passing runs. Tracked-secret and whitespace checks passed. Remaining risks are real health trust, reviewed live policy, correction operations and physical two-platform permission/accessibility journeys. Next smallest ticket: B072 foreground location permission adapter.
+
+The first owned recovery run passed 194 database tests in 39 files twice, with one optional load skip, a 107-table/57-asset clean restore and zero balance/origin mismatches, reverse migrations and reset/reseed (174 seconds). Review then added a nonwalking-only cap projection and rejection of conflicting configured path caps. A final frozen-source recovery run validates those additions. No rates, balances, live policies or existing database were changed.
+
+Final owned `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='do the next 15' pnpm ci:recovery` passed 194 database tests in 39 files twice, with one optional load skip, Prisma validate/deploy/seed, 107-table/57-asset clean restore/game replay with zero balance/origin mismatches, complete reverse migrations and reset/reseed in 181 seconds (`/tmp/deckforge-b071-recovery-final.log`). The nonwalking-only summary reports its configured cap while activity verification remains unavailable.

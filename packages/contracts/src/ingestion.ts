@@ -30,6 +30,24 @@ export const activitySummarySchema = z
   .object({
     available: z.boolean(),
     consented: z.boolean(),
+    dailyAllowance: z
+      .object({
+        cap: z.number().int().positive().nullable(),
+        earned: z.string().regex(/^\d+$/),
+        remaining: z.string().regex(/^\d+$/),
+      })
+      .strict(),
+    sources: z
+      .array(
+        z
+          .object({
+            source: z.enum(['HEALTHKIT', 'HEALTH_CONNECT']),
+            acceptedRecords: z.number().int().nonnegative(),
+            excludedRecords: z.number().int().nonnegative(),
+          })
+          .strict(),
+      )
+      .max(2),
     day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     acceptedSteps: z.number().int().nonnegative(),
     trailCreditsGranted: z.string().regex(/^\d+$/),

@@ -159,6 +159,7 @@ export async function createApp(
                 pressProgress!.activity(tx, userId, records, batchId),
             }
           : null,
+        features.accessiblePolicy?.maxTrailPerDay ?? null,
       )
     : null;
   let stopActivity = async () => {};
