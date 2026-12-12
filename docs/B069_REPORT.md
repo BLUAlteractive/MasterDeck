@@ -1,0 +1,17 @@
+# B069 — Walk-to-evolve atomic claim
+
+Connects canonical activity to one active Press job and adds an explicit reviewed nonwalking completion path, including earned ink. Progress is separately counted, versioned and linked to original sources/completions. A READY claim consumes one assigned screen and required ink and transforms the original card UUID in place with PRESS_EVOLVE lineage. Concurrent retries recover one receipt; game locks, correction holds, stale versions and insufficient ink prevent partial consumption. No gameplay, paid boost, trusted provider or live recipe is activated.
+
+Changed files: card-domain lifecycle/progress helper and tests; Press/accessibility contracts; database inventory transition and Prisma models/migration/disposable rollback; API activity/accessibility composition and Press progress/claim/state services; actual canonical-job integration tests and fixtures; Press claim guide, decisions, ticket status and this report. The B061 placeholder allocation tests now require real B069 source/job provenance. Activity grants also respect the shared accessibility/activity grant-day cap under the owner lock.
+
+Validation is recorded below after the final frozen-source checks. Remaining gates include real health trust/device evidence, reviewed production policies, correction operations and physical accessibility journeys. Next smallest ticket: B070 Printing Press themed screens UI.
+
+Initial disposable integration run: 192 passed, one optional load skip, one existing 100-retry ingestion case failed while waiting for a transaction slot (Prisma default two-second acquisition wait). All four new Press integration cases passed. Ingestion now uses a bounded 15-second acquisition wait, matching the existing accessibility path, with no weakened assertion or larger reward. The paused-sample case now collects after PAUSE. A separate explicit Prettier invocation could not infer a parser for Prisma schema; the repository’s normal format check excludes that file, and Prisma validate handles it. Final rerun evidence follows.
+
+The default parallel `pnpm ci:quality` run passed format/lint/type checks but timed out five unchanged poker/Spades property cases (330 passed). The subsequent verification bounds Vitest to two workers without changing assertions or timeouts, followed by all workspace builds. The workspace Vitest configuration now bounds workers to two; unrelated game assertions and timeouts remain unchanged.
+
+Bounded final unit/build verification passed: `pnpm exec vitest run --maxWorkers=2` ran 335 tests in 73 files; `pnpm build` completed all 11 builds. Format, lint and strict type checks passed in the preceding quality command, and `pnpm security:check` plus staged whitespace validation passed. Frozen application-source disposable recovery passed.
+
+Final `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='do the next 15' pnpm ci:recovery` passed 193 database tests in 39 files twice, with one optional load skip per pass. Prisma validate/deploy/seed, 107-table/57-asset clean restore, replay and zero balance/origin mismatches, complete reverse migrations and reset/reseed passed in 186 seconds (`/tmp/deckforge-b069-recovery-final.log`). No existing database or production data was changed.
+
+Final normal `pnpm ci:quality` passed format/lint/strict types, all 335 unit tests in 73 files and all 11 builds with the bounded worker configuration (`/tmp/deckforge-b069-quality-verified.log`).

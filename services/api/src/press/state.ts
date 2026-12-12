@@ -31,7 +31,7 @@ export function screenFrame(s: {
 export async function screenReservation(
   tx: Prisma.TransactionClient,
   screenId: string,
-  status: 'ASSIGNED' | 'AVAILABLE' | 'REVOKED',
+  status: 'ASSIGNED' | 'AVAILABLE' | 'REVOKED' | 'CONSUMED',
   jobId: string | null,
   sourceKey: string,
   requestHash: string,
@@ -54,7 +54,9 @@ export async function screenReservation(
           ? 'ASSIGN'
           : status === 'AVAILABLE'
             ? 'RELEASE'
-            : 'REVOKE',
+            : status === 'CONSUMED'
+              ? 'CONSUME'
+              : 'REVOKE',
       sourceKey,
       requestHash,
       before: screenFrame(before),

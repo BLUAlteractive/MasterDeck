@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { createCardWithOrigin } from '@deckforge/database';
 import { developmentCatalog } from '@deckforge/card-domain';
 import type { identityFixture } from './auth-fixture';
-import { fixtureScreen } from './screen-fixture';
+import { fixtureScreen, testScreenDefinition } from './screen-fixture';
+import type { ScreenPatternDefinition } from '@deckforge/contracts';
 import { earnedFixture } from './earned-fixture';
 import { OwnedScreenService } from '../src/press/screens';
 import { PressJobService } from '../src/press/jobs';
@@ -15,8 +16,9 @@ export async function fixturePress(
   f: Awaited<ReturnType<typeof identityFixture>>,
   level = 1,
   branch: 'BLUE' | 'RED' = 'BLUE',
+  definition: ScreenPatternDefinition = testScreenDefinition,
 ) {
-  const pattern = await fixtureScreen(f),
+  const pattern = await fixtureScreen(f, definition),
     p = await f.actor(false);
   await earnedFixture(f, p, 120);
   const screen = await new OwnedScreenService(pattern.catalog).buy(

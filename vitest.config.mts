@@ -21,6 +21,8 @@ export default defineConfig({
       'apps/mobile/**/*.test.tsx',
     ],
     exclude: ['**/node_modules/**', '**/*.integration.test.ts'],
+    // Bound property-test concurrency on local machines and shared CI runners.
+    maxWorkers: 2,
     environment: 'node',
     testTimeout: 10000,
   },

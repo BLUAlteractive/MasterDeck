@@ -7,8 +7,7 @@ import { moveRestrictedCurrency } from './wallets';
 let f: Awaited<ReturnType<typeof identityFixture>>,
   service: ActivityService,
   privacy: PrivacyService;
-const packets = new Map<string, unknown>(),
-  target = randomUUID();
+const packets = new Map<string, unknown>();
 const config: ActivityConfig = {
   policy: {
     version: 'TEST_ACTIVITY_V1',
@@ -25,9 +24,6 @@ const config: ActivityConfig = {
       if (!packets.has(evidence)) throw new Error('TEST_ONLY_UNVERIFIED');
       return packets.get(evidence);
     },
-  },
-  async allocatePress(_tx, _userId, records) {
-    return { jobId: target, units: records.reduce((n, r) => n + r.steps, 0) };
   },
 };
 const privacyConfig: PrivacyConfig = {
@@ -89,7 +85,7 @@ function input(userId: string, items: ReturnType<typeof records>) {
   packets.set(evidence, { userId, proofId: randomUUID(), records: items });
   return { commandId: randomUUID(), evidence };
 }
-it('reimports 100 samples concurrently once with independent exactly-once credit and one selected Press allocation', async () => {
+it('reimports 100 samples concurrently once without inventing a Press job', async () => {
   const p = await consent(0),
     samples = records(),
     body = input(p.userId, samples),
@@ -108,14 +104,7 @@ it('reimports 100 samples concurrently once with independent exactly-once credit
   const allocations = await f.db.activityAllocation.findMany({
     where: { userId: p.userId },
   });
-  expect(allocations.map((a) => a.channel).sort()).toEqual([
-    'PRESS_STEPS',
-    'TRAIL_CREDITS',
-  ]);
-  expect(allocations.find((a) => a.channel === 'PRESS_STEPS')).toMatchObject({
-    targetId: target,
-    units: 10000,
-  });
+  expect(allocations.map((a) => a.channel)).toEqual(['TRAIL_CREDITS']);
   const replay = await service.ingest(p.principal, input(p.userId, samples));
   expect(replay).toMatchObject({
     acceptedSteps: 0,
@@ -124,7 +113,7 @@ it('reimports 100 samples concurrently once with independent exactly-once credit
   });
   expect(await earned(p.userId)).toBe(100);
 }, 30000);
-it('excludes overlap from other OS/devices and caps credits without capping the independent Press units', async () => {
+it('excludes overlap from other OS/devices and caps credits without inventing progress for an absent job', async () => {
   const p = await consent(1),
     samples = records();
   await service.ingest(p.principal, input(p.userId, samples));
@@ -153,7 +142,7 @@ it('excludes overlap from other OS/devices and caps credits without capping the 
         where: { userId: p.userId, channel: 'PRESS_STEPS' },
       })
     ).reduce((n, r) => n + r.units, 0),
-  ).toBe(20000);
+  ).toBe(0);
 });
 it('quarantines corrections with a deterministic adjustment, blocks new functional spend and never rewrites previous allocations', async () => {
   const p = await consent(2),

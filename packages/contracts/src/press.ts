@@ -171,3 +171,22 @@ export const pressJobViewSchema = z
 export const pressJobsSchema = z
   .object({ available: z.boolean(), active: pressJobViewSchema.nullable() })
   .strict();
+export const pressClaimSchema = z
+  .object({
+    commandId: z.uuid(),
+    jobId: z.uuid(),
+    expectedVersion: z.number().int().positive(),
+  })
+  .strict();
+export const pressClaimReceiptSchema = z
+  .object({
+    jobId: z.uuid(),
+    screenId: z.uuid(),
+    cardId: z.uuid(),
+    ownershipEventId: z.uuid(),
+    level: z.number().int().min(3).max(6),
+    cardVersion: z.number().int().positive(),
+    stateVersion: z.number().int().positive(),
+    inkConsumed: z.number().int().nonnegative(),
+  })
+  .strict();

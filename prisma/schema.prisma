@@ -1430,3 +1430,37 @@ model PressJobEvent {
 
   @@unique([jobId, version])
 }
+
+model PressProgress {
+  id          String   @id @db.Uuid
+  jobId       String   @db.Uuid
+  userId      String   @db.Uuid
+  jobVersion  Int
+  kind        String
+  units       Int
+  batchId     String?  @unique @db.Uuid
+  questId     String?  @unique @db.Uuid
+  windowStart DateTime @db.Timestamptz(3)
+  requestHash String
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([jobId, jobVersion])
+}
+
+model PressProgressSource {
+  sourceId   String @id @db.Uuid
+  progressId String @db.Uuid
+}
+
+model PressClaim {
+  jobId            String   @id @db.Uuid
+  userId           String   @db.Uuid
+  commandId        String   @db.Uuid
+  requestHash      String
+  receipt          Json
+  ownershipEventId String   @unique @db.Uuid
+  supplyEventId    String?  @unique @db.Uuid
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([userId, commandId])
+}
