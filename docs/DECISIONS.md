@@ -509,3 +509,9 @@ Register D-03 additionally specifies the single shuffled 52-face pool (MASTER_SP
 - Close the alternate-source daily-cap gap: activity grants respect the combined EARN_ACTIVITY/EARN_ACCESSIBLE_QUEST UTC grant-day allowance as well as source-day caps. This conservative enforcement changes no rates or existing balances. Live late-import and economy tuning still require policy review.
 
 - Bound the workspace unit suite to two workers after the growing 73-file suite exhausted local execution capacity and timed out unchanged property cases. The same 335 assertions passed with two workers and unchanged timeouts; database suites remain sequential. This changes test scheduling, not game or economy behavior.
+
+### B070 — Earned Press interface with recoverable intent
+
+- Use code-rendered original platen/roller and text-complete server progress/reveal. A functional screen costs only earned Trail Credits; exact recipe, ink and cancellation semantics precede installation or claim. Keep canonical walking and accessible units distinct, retain old playable level until claim and expose original-instance lineage.
+- Persist typed command intent before submission, scoped to owner/API origin in existing secure/session storage. Block replacement on ambiguous outcomes and recover the original receipt; storage failure blocks submission, cleanup failure preserves the confirmed result and retry. Definitive server rejection clears intent; timeouts never imply cancellation. Deletion clears the owner's intent without erasing server history.
+- Automated rendering and command recovery evidence do not satisfy physical VoiceOver/TalkBack, focus/large-text or native full-journey gates. Main policies/providers stay unavailable.

@@ -190,3 +190,18 @@ export const pressClaimReceiptSchema = z
     inkConsumed: z.number().int().nonnegative(),
   })
   .strict();
+export const pendingPressSchema = z.discriminatedUnion('kind', [
+  z
+    .object({
+      kind: z.literal('BUY'),
+      patternId: z.uuid(),
+      command: screenPurchaseSchema,
+    })
+    .strict(),
+  z.object({ kind: z.literal('START'), command: pressStartSchema }).strict(),
+  z
+    .object({ kind: z.literal('COMMAND'), command: pressCommandSchema })
+    .strict(),
+  z.object({ kind: z.literal('CLAIM'), command: pressClaimSchema }).strict(),
+]);
+export type PendingPress = z.infer<typeof pendingPressSchema>;

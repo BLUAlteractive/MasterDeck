@@ -1,4 +1,15 @@
 import {
+  screenCatalogSchema,
+  screenInventorySchema,
+  screenPurchaseSchema,
+  screenPurchaseReceiptSchema,
+  pressJobsSchema,
+  pressJobViewSchema,
+  pressStartSchema,
+  pressCommandSchema,
+  pressReceiptSchema,
+  pressClaimSchema,
+  pressClaimReceiptSchema,
   packCancelResultSchema,
   pendingPackSchema,
   packCatalogSchema,
@@ -147,6 +158,105 @@ export function createCollectionClient(
 
   return {
     apiOrigin: base.origin,
+    async screenCatalog(signal?: AbortSignal) {
+      return screenCatalogSchema.parse(
+        await request('/v1/press/screens/catalog', 'GET', undefined, signal),
+      );
+    },
+    async screens(cursor?: string, signal?: AbortSignal) {
+      return screenInventorySchema.parse(
+        await request(
+          '/v1/press/screens?limit=100' +
+            (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''),
+          'GET',
+          undefined,
+          signal,
+        ),
+      );
+    },
+    async buyScreen(
+      patternId: string,
+      input: ReturnType<typeof screenPurchaseSchema.parse>,
+      signal?: AbortSignal,
+    ) {
+      profileSchema.shape.userId.parse(patternId);
+      const result = screenPurchaseReceiptSchema.parse(
+        await request(
+          '/v1/press/screens/' + encodeURIComponent(patternId) + '/buy',
+          'POST',
+          screenPurchaseSchema.parse(input),
+          signal,
+        ),
+      );
+      if (
+        result.screen.patternId !== patternId ||
+        result.screen.definitionHash !== input.expectedDefinitionHash
+      )
+        throw new Error('Screen receipt mismatch');
+      return result;
+    },
+    async pressJobs(signal?: AbortSignal) {
+      return pressJobsSchema.parse(
+        await request('/v1/press/jobs', 'GET', undefined, signal),
+      );
+    },
+    async pressJob(id: string, signal?: AbortSignal) {
+      profileSchema.shape.userId.parse(id);
+      const result = pressJobViewSchema.parse(
+        await request(
+          '/v1/press/jobs/' + encodeURIComponent(id),
+          'GET',
+          undefined,
+          signal,
+        ),
+      );
+      if (result.id !== id) throw new Error('Press job mismatch');
+      return result;
+    },
+    async startPress(
+      input: ReturnType<typeof pressStartSchema.parse>,
+      signal?: AbortSignal,
+    ) {
+      return pressReceiptSchema.parse(
+        await request(
+          '/v1/press/jobs/start',
+          'POST',
+          pressStartSchema.parse(input),
+          signal,
+        ),
+      );
+    },
+    async commandPress(
+      input: ReturnType<typeof pressCommandSchema.parse>,
+      signal?: AbortSignal,
+    ) {
+      const result = pressReceiptSchema.parse(
+        await request(
+          '/v1/press/jobs/commands',
+          'POST',
+          pressCommandSchema.parse(input),
+          signal,
+        ),
+      );
+      if (result.jobId !== input.jobId)
+        throw new Error('Press command mismatch');
+      return result;
+    },
+    async claimPress(
+      input: ReturnType<typeof pressClaimSchema.parse>,
+      signal?: AbortSignal,
+    ) {
+      const result = pressClaimReceiptSchema.parse(
+        await request(
+          '/v1/press/jobs/claim',
+          'POST',
+          pressClaimSchema.parse(input),
+          signal,
+        ),
+      );
+      if (result.jobId !== input.jobId) throw new Error('Press claim mismatch');
+      return result;
+    },
     async packs(platform: 'APPLE' | 'GOOGLE', signal?: AbortSignal) {
       return packCatalogSchema.parse(
         await request(

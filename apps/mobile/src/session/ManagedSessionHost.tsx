@@ -1,3 +1,4 @@
+import { pendingPressKey } from '../press/pending';
 import { pendingPackKey } from '../packs/pending';
 import 'react-native-url-polyfill/auto';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -166,6 +167,9 @@ export function ManagedSessionHost({
                 clearCredentials: async () => {
                   const results = await Promise.allSettled([
                     credentialStorage.removeItem(storageKey),
+                    credentialStorage.removeItem(
+                      pendingPressKey(ready.userId, new URL(apiUrl).origin),
+                    ),
                     credentialStorage.removeItem(
                       pendingPackKey(ready.userId, new URL(apiUrl).origin),
                     ),
