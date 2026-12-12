@@ -30,3 +30,4 @@ export * from './reward-pool';
 export * from './screen-recipe';
 export * from './press-job';
 export * from './press-progress';
+export * from './drop-window';
