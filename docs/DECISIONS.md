@@ -523,3 +523,9 @@ Register D-03 additionally specifies the single shuffled 52-face pool (MASTER_SP
 - Show actual nonwalking imprint/ink disclosures and allocation receipts, preserving historical awaiting-integration records. Health/GPS denial leaves ordinary games and reviewed equivalent quests available; a separate ready-job claim still owns the original-card transformation.
 
 - When only reviewed nonwalking earning is configured, project that path's cap without implying a health verifier. If both paths are configured, require their caps to match at composition; reject conflicting configuration rather than silently choose a rate/allowance or let alternating paths bypass the intended shared cap.
+
+### B072 — Explicit ephemeral foreground location, no invented trust
+
+- Use the installed Expo SDK's recommended pinned location module with a removable foreground subscription. Stop on first fix/error/timeout, cancellation/background/unmount and late-handle completion; recheck OS permission and fresh server consent. Epoch guards prevent a delayed consent/import request from starting GPS after cancellation. Retain no coordinates or route trace and add no background task/service/geofence.
+- Local 15-second/50-metre quality diagnostics and nullable mock status are not server proof or approved reward tuning. Ordinary Press progress and nonwalking/game paths do not require GPS. Disable Always/background/motion permissions explicitly and verify generated config, while retaining real two-platform device gates.
+- Current dependency audit uncovered newer advisories in existing paths. Apply exact scoped same-major security patches and validate CLI/build/socket/database behavior; the admin Next change is a patch only. Record residual css-what parser-major remediation as an open review item rather than silently force an incompatible consumer upgrade. No audit pass substitutes for release review.

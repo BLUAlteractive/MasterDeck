@@ -1,3 +1,4 @@
+import { LocationAccess } from './location/LocationAccess';
 import { Press } from './press/Press';
 import { Packs } from './packs/Packs';
 import { Wallets } from './wallets/Wallets';
@@ -54,6 +55,7 @@ function CollectionWorkspace({
   onDeletionAccepted: ((requestId: string) => Promise<void>) | undefined;
 }) {
   const [view, setView] = useState<
+    | 'location'
     | 'press'
     | 'packs'
     | 'wallets'
@@ -77,6 +79,11 @@ function CollectionWorkspace({
         contentContainerStyle={{ flexDirection: 'row', gap: 8, padding: 12 }}
         accessibilityLabel="Main navigation"
       >
+        <Action
+          label="Explore access"
+          selected={view === 'location'}
+          onPress={() => setView('location')}
+        />
         <Action
           label="Printing Press"
           selected={view === 'press'}
@@ -156,6 +163,9 @@ function CollectionWorkspace({
       >
         <Fusion client={client} makeId={randomUUID} />
       </View>
+      {view === 'location' ? (
+        <LocationAccess client={client} onPrivacy={() => setView('privacy')} />
+      ) : null}
       {view === 'press' ? (
         <Press
           client={client}

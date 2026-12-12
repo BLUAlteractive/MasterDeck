@@ -11,5 +11,17 @@ onlyBuiltDependencies:
 # Scoped compatibility remediation; see docs/DECISIONS.md and scripts/expo-cli-compat.test.ts.
 overrides:
   '@expo/cli@58.1.17>zod': 4.6.7
-  'minimatch@10.2.6': 11.0.1
-  'glob@13.0.6': 14.0.2
+  'minimatch@10.2.6': 11.0.10
+  'glob@13.0.6': 14.0.6
+
+  # Audited same-major security patches; B072 report records compatibility evidence.
+  'eslint@10.13.0>cross-spawn': 7.1.1
+  '@prisma/config@7.10.1>effect': 3.22.1
+  'socket.io@4.8.4>engine.io': 6.6.13
+  'minimatch@11.0.3': 11.0.10
+  'ws@>=8.0.0 <8.23.0': 8.23.0
+  'ws@>=7.0.0 <7.5.14': 7.5.14
+  'node-forge@1.4.2': 1.4.4
+  'terser@5.51.2': 5.51.3
+  'foreground-child@3.3.1>cross-spawn': 7.1.1
+  '@expo/spawn-async@1.8.0>cross-spawn': 7.1.1
