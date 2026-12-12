@@ -31,3 +31,4 @@ export * from './screen-recipe';
 export * from './press-job';
 export * from './press-progress';
 export * from './drop-window';
+export * from './nearby-proof';

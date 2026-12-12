@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { adminCommandSchema } from './admin';
-import { earnedRewardSchema } from './packs';
+import { earnedRewardSchema, packOutcomeSchema } from './packs';
 const https = z
   .url()
   .max(500)
@@ -170,5 +170,54 @@ export const dropCatalogSchema = z
   .object({
     available: z.boolean(),
     sites: z.array(dropSiteViewSchema).max(100),
+  })
+  .strict();
+export const dropClaimPolicySchema = z
+  .object({
+    version: z.string().min(1).max(100),
+    approvalReference: z.string().min(8).max(200),
+    privacyVersion: z.string().min(1).max(128),
+    maxProofAgeMs: z.number().int().min(1000).max(60000),
+    maxAccuracyM: z.number().int().min(1).max(50),
+    maxChecksPerMinute: z.number().int().min(1).max(30),
+    maxClaimsPerSourcePerDay: z.number().int().min(1).max(100),
+    requirePermanent: z.boolean(),
+  })
+  .strict();
+export type DropClaimPolicy = z.infer<typeof dropClaimPolicySchema>;
+export const dropClaimSchema = z
+  .object({
+    commandId: z.uuid(),
+    siteId: z.uuid(),
+    expectedDefinitionHash: z.string().regex(/^[a-f0-9]{64}$/),
+    evidence: z.string().min(1).max(8192),
+  })
+  .strict();
+
+export const dropClaimReceiptSchema = z
+  .object({
+    claimId: z.uuid(),
+    siteId: z.uuid(),
+    logicalId: z.uuid(),
+    siteVersion: z.number().int().positive(),
+    definitionHash: z.string().regex(/^[a-f0-9]{64}$/),
+    rewardPoolVersion: z.string(),
+    rngVersion: z.literal('HMAC_SHA256_DROP_V1'),
+    seedCommitment: z.string().regex(/^[a-f0-9]{64}$/),
+    reward: packOutcomeSchema,
+    validationStatus: z.literal('ACCEPTED'),
+    claimedAt: z.iso.datetime(),
+  })
+  .strict();
+export const dropHistoryQuerySchema = z
+  .object({
+    cursor: z.uuid().optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .strict();
+export const dropHistorySchema = z
+  .object({
+    items: z.array(dropClaimReceiptSchema).max(100),
+    nextCursor: z.uuid().nullable(),
   })
   .strict();

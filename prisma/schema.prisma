@@ -1491,3 +1491,38 @@ model DropReview {
   @@id([siteId, review])
   @@unique([siteId, reviewerId])
 }
+
+model DropStock {
+  siteId String @id @db.Uuid
+  issued Int    @default(0)
+}
+
+model DropClaim {
+  id               String   @id @db.Uuid
+  siteId           String   @db.Uuid
+  logicalId        String   @db.Uuid
+  userId           String   @db.Uuid
+  commandId        String   @db.Uuid
+  requestHash      String
+  proofKey         String   @unique
+  proofHash        String
+  sourceKey        String
+  definitionHash   String
+  snapshot         Json
+  policy           Json
+  result           Json
+  draw             Int
+  seedCommitment   String
+  rngBox           String
+  rngKeyVersion    String
+  cardId           String?  @unique @db.Uuid
+  ownershipEventId String?  @unique @db.Uuid
+  supplyEventId    String?  @unique @db.Uuid
+  validationStatus String   @default("ACCEPTED")
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([userId, commandId])
+  @@index([userId, logicalId, createdAt])
+  @@index([sourceKey, createdAt])
+  @@index([siteId])
+}

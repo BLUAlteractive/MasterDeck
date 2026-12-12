@@ -24,3 +24,15 @@ it('replays the same seeded/versioned draw sequence after authenticated seed sto
     openBilling(box, Buffer.alloc(32, 4), 'deckforge.pack.v1:test'),
   ).toThrow();
 });
+it('separates nearby drop draws from pack draws without changing the original pack namespace', () => {
+  const seed = Buffer.alloc(32, 5);
+  expect(packDraws(seed, 100000000, 10, 'PACK')).toEqual(
+    packDraws(seed, 100000000, 10),
+  );
+  expect(packDraws(seed, 100000000, 10, 'DROP')).not.toEqual(
+    packDraws(seed, 100000000, 10),
+  );
+  expect(packDraws(seed, 100000000, 10, 'DROP')).toEqual(
+    packDraws(seed, 100000000, 10, 'DROP'),
+  );
+});

@@ -34,7 +34,7 @@ describe('API shell over HTTP', () => {
       error: { code: 'AUTH_NOT_CONFIGURED' },
     });
   });
-  it.each(['collection/archive', 'collection/album'])(
+  it.each(['collection/archive', 'collection/album', 'explore/drops/claims'])(
     'fails closed for unconfigured private %s',
     async (path) => {
       const response = await fetch(`${base}/v1/${path}`);
