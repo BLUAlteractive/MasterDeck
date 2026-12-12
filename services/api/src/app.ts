@@ -1,3 +1,8 @@
+import {
+  DropClaimService,
+  DropClaimController,
+  type DropClaimConfig,
+} from './explore/claims';
 import { DropCatalogService, DropCatalogController } from './explore/catalog';
 import type { DropPolicy } from '@deckforge/contracts';
 import { PressProgressService } from './press/progress';
@@ -131,6 +136,7 @@ export async function createApp(
     pressPolicy?: PressPolicy;
     screenPolicy?: ScreenPolicy;
     dropPolicy?: DropPolicy;
+    dropClaims?: DropClaimConfig;
     packOpening?: PackOpeningConfig;
   } = {},
 ) {
@@ -166,6 +172,12 @@ export async function createApp(
       )
     : null;
   let stopActivity = async () => {};
+  const dropCatalog = catalogDatabase
+    ? new DropCatalogService(catalogDatabase, features.dropPolicy ?? null)
+    : null;
+  const dropClaims = dropCatalog
+    ? new DropClaimService(dropCatalog, features.dropClaims ?? null)
+    : null;
   const latency = new RequestLatency();
   const storefrontPolicy = features.storefrontPolicy
     ? storefrontPolicySchema.parse(features.storefrontPolicy)
@@ -220,6 +232,7 @@ export async function createApp(
         PackCatalogController,
         PackOpeningController,
         FixedPackController,
+        DropClaimController,
         DropCatalogController,
         IdentityController,
         CatalogController,
@@ -246,15 +259,8 @@ export async function createApp(
         { provide: 'PRIVACY_SERVICE', useValue: privacy },
         { provide: 'ACTIVITY_SERVICE', useValue: activity },
         { provide: 'PACK_CATALOG', useValue: packCatalog },
-        {
-          provide: 'DROP_CATALOG',
-          useValue: catalogDatabase
-            ? new DropCatalogService(
-                catalogDatabase,
-                features.dropPolicy ?? null,
-              )
-            : null,
-        },
+        { provide: 'DROP_CATALOG', useValue: dropCatalog },
+        { provide: 'DROP_CLAIMS', useValue: dropClaims },
         {
           provide: 'SCREEN_CATALOG',
           useValue: catalogDatabase

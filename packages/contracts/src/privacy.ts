@@ -34,6 +34,7 @@ export const privacyStateSchema = z
 export const privacyExportQuerySchema = z
   .object({
     resource: z.enum([
+      'DROP_CLAIMS',
       'PRESS_JOBS',
       'SCREENS',
       'PACK_OPENINGS',

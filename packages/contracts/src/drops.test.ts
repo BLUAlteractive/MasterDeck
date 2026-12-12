@@ -71,3 +71,24 @@ it('requires bounded nonoverlapping public operating windows inside the safety r
       false,
     );
 });
+import { dropClaimSchema } from './drops';
+it('accepts only an opaque bound command, never client location, prices, chosen rewards or success flags', () => {
+  const id = '00000000-0000-4000-8000-000000000001',
+    input = {
+      commandId: id,
+      siteId: id,
+      expectedDefinitionHash: 'a'.repeat(64),
+      evidence: 'opaque-provider-evidence',
+    };
+  expect(dropClaimSchema.parse(input)).toEqual(input);
+  for (const extra of [
+    { latitude: 0, longitude: 0 },
+    { verified: true },
+    { reward: { kind: 'TRAIL_INK', units: 1000 } },
+    { price: 0 },
+    { sourceId: 'client-device' },
+  ])
+    expect(dropClaimSchema.safeParse({ ...input, ...extra }).success).toBe(
+      false,
+    );
+});

@@ -204,6 +204,9 @@ export class DropCatalogService {
         if (hash(d) !== row.definitionHash) throw new Error('DROP_INTEGRITY');
         await this.validate(tx, d);
         const denominator = d.pool.reduce((n, e) => n + e.weight, 0);
+        const stock = await tx.dropStock.findUnique({
+          where: { siteId: row.id },
+        });
         sites.push(
           dropSiteViewSchema.parse({
             id: row.id,
@@ -217,7 +220,10 @@ export class DropCatalogService {
             cooldownSeconds: d.cooldownSeconds,
             dailyClaimCap: d.dailyClaimCap,
             capacity: d.capacity,
-            remainingCapacity: d.capacity,
+            remainingCapacity:
+              d.capacity === null
+                ? null
+                : Math.max(0, d.capacity - (stock?.issued ?? 0)),
             rewardPoolVersion: d.rewardPoolVersion,
             odds: d.pool.map((e) => ({
               reward: e.reward,

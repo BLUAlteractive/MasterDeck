@@ -167,7 +167,22 @@ export class PrivacyService {
       const after = q.cursor ? { id: { gt: q.cursor } } : {},
         take = q.limit + 1;
       let rows: Record<string, unknown>[] = [];
-      if (q.resource === 'PRESS_JOBS')
+      if (q.resource === 'DROP_CLAIMS')
+        rows = await tx.dropClaim.findMany({
+          where: { userId: p.userId, ...after },
+          take,
+          orderBy: { id: 'asc' },
+          select: {
+            id: true,
+            siteId: true,
+            logicalId: true,
+            definitionHash: true,
+            validationStatus: true,
+            result: true,
+            createdAt: true,
+          },
+        });
+      else if (q.resource === 'PRESS_JOBS')
         rows = await tx.pressJob.findMany({
           where: { userId: p.userId, ...after },
           take,
